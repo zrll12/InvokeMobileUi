@@ -1,0 +1,22 @@
+{
+  "thumbnail": {
+    "status": 200,
+    "content_type": "image/webp",
+    "size_bytes": 2476,
+    "width": 256,
+    "height": 256,
+    "fixture": "sample-thumbnail.webp",
+    "response_sha256": "e71006bfe4dc4ad8af324ee374e725507e71f911647bb6811c76ce67356fda2b",
+    "fixture_sha256": "5333c261e87261ff9c0368175975166f0d834e92a3fd3ad4e38f4ec84950e0c9"
+  },
+  "full": {
+    "status": 200,
+    "content_type": "image/png",
+    "size_bytes": 217559,
+    "width": 512,
+    "height": 512,
+    "fixture": "sample-full.png",
+    "response_sha256": "0b79bee518560316ac632c63045461a0f74d96c0298eb6defa7570afe23a044c",
+    "fixture_sha256": "8fcbeabcc58d8b6248bf0d333e66ecccf943111b78afc0ed3b2874963d92eee5"
+  }
+}

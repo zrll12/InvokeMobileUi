@@ -1,0 +1,119 @@
+{
+  "batch": {
+    "origin": "invoke-mobile-phase-0",
+    "project_id": "00000000000000000000000000000014",
+    "runs": 1,
+    "graph": {
+      "id": "invoke-mobile-text-to-image",
+      "nodes": {
+        "load": {
+          "id": "load",
+          "type": "z_image_model_loader",
+          "is_intermediate": true,
+          "use_cache": false,
+          "model": {
+            "key": "00000000-0000-0000-0000-00000000002f",
+            "hash": "000000000000000000000000000000000000000000000000000000000000002f",
+            "name": "z_image_turbo_bf16",
+            "base": "z-image",
+            "type": "main"
+          },
+          "vae_model": {
+            "key": "00000000-0000-0000-0000-000000000028",
+            "hash": "0000000000000000000000000000000000000000000000000000000000000028",
+            "name": "ae",
+            "base": "flux",
+            "type": "vae"
+          },
+          "qwen3_encoder_model": {
+            "key": "00000000-0000-0000-0000-00000000002c",
+            "hash": "000000000000000000000000000000000000000000000000000000000000002c",
+            "name": "qwen_3_4b",
+            "base": "any",
+            "type": "qwen3_encoder"
+          }
+        },
+        "positive": {
+          "id": "positive",
+          "type": "z_image_text_encoder",
+          "is_intermediate": true,
+          "use_cache": false,
+          "prompt": "Studio product photograph of a small blue ceramic teapot on a clean white table, soft window light"
+        },
+        "denoise": {
+          "id": "denoise",
+          "type": "z_image_denoise",
+          "is_intermediate": true,
+          "use_cache": false,
+          "width": 512,
+          "height": 512,
+          "steps": 8,
+          "seed": 1729
+        },
+        "image": {
+          "id": "image",
+          "type": "z_image_l2i",
+          "is_intermediate": false,
+          "use_cache": false,
+          "board": {
+            "board_id": "00000000-0000-0000-0000-000000000015"
+          }
+        }
+      },
+      "edges": [
+        {
+          "source": {
+            "node_id": "load",
+            "field": "qwen3_encoder"
+          },
+          "destination": {
+            "node_id": "positive",
+            "field": "qwen3_encoder"
+          }
+        },
+        {
+          "source": {
+            "node_id": "load",
+            "field": "transformer"
+          },
+          "destination": {
+            "node_id": "denoise",
+            "field": "transformer"
+          }
+        },
+        {
+          "source": {
+            "node_id": "load",
+            "field": "vae"
+          },
+          "destination": {
+            "node_id": "image",
+            "field": "vae"
+          }
+        },
+        {
+          "source": {
+            "node_id": "denoise",
+            "field": "latents"
+          },
+          "destination": {
+            "node_id": "image",
+            "field": "latents"
+          }
+        },
+        {
+          "source": {
+            "node_id": "positive",
+            "field": "conditioning"
+          },
+          "destination": {
+            "node_id": "denoise",
+            "field": "positive_conditioning"
+          }
+        }
+      ]
+    },
+    "idempotency_key": "00000000-0000-0000-0000-00000000000c"
+  },
+  "prepend": false
+}

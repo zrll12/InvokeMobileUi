@@ -1,0 +1,22 @@
+{
+  "batch": {
+    "origin": "invoke-mobile-phase-0",
+    "runs": 1,
+    "graph": {
+      "id": "invoke-mobile-add-smoke",
+      "nodes": {
+        "add": {
+          "id": "add",
+          "type": "add",
+          "a": 2,
+          "b": 3,
+          "is_intermediate": false,
+          "use_cache": false
+        }
+      },
+      "edges": []
+    },
+    "idempotency_key": "00000000-0000-0000-0000-00000000000b"
+  },
+  "prepend": false
+}

@@ -1,0 +1,22 @@
+{
+  "GET /api/v1/app/version": {
+    "status": 200,
+    "body": {
+      "version": "7.0.0"
+    }
+  },
+  "GET /api/v1/auth/status": {
+    "status": 200,
+    "body": {
+      "setup_required": false,
+      "multiuser_enabled": true,
+      "strict_password_checking": false
+    }
+  },
+  "GET /api/v1/auth/me": {
+    "status": 401,
+    "body": {
+      "detail": "Missing authentication credentials"
+    }
+  }
+}

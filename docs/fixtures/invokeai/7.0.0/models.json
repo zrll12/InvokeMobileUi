@@ -1,0 +1,77 @@
+{
+  "status": 200,
+  "body": {
+    "models": [
+      {
+        "name": "ae",
+        "base": "flux",
+        "type": "vae",
+        "format": "checkpoint",
+        "key": "00000000-0000-0000-0000-000000000028",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000028"
+      },
+      {
+        "name": "Krea2  anime UWU V2",
+        "base": "krea-2",
+        "type": "main",
+        "format": "checkpoint",
+        "variant": "krea2_turbo",
+        "key": "00000000-0000-0000-0000-000000000029",
+        "hash": "0000000000000000000000000000000000000000000000000000000000000029"
+      },
+      {
+        "name": "pixel_art_style_z_image_turbo",
+        "base": "z-image",
+        "type": "lora",
+        "format": "lycoris",
+        "variant": null,
+        "key": "00000000-0000-0000-0000-00000000002a",
+        "hash": "000000000000000000000000000000000000000000000000000000000000002a"
+      },
+      {
+        "name": "qwen3vl_4b_instruct_heretic_7refusal_fp8_scaled",
+        "base": "any",
+        "type": "qwen3_vl_encoder",
+        "format": "checkpoint",
+        "variant": "qwen3_vl_4b",
+        "key": "00000000-0000-0000-0000-00000000002b",
+        "hash": "000000000000000000000000000000000000000000000000000000000000002b"
+      },
+      {
+        "name": "qwen_3_4b",
+        "base": "any",
+        "type": "qwen3_encoder",
+        "format": "checkpoint",
+        "variant": "qwen3_4b",
+        "key": "00000000-0000-0000-0000-00000000002c",
+        "hash": "000000000000000000000000000000000000000000000000000000000000002c"
+      },
+      {
+        "name": "qwen_image_vae",
+        "base": "anima",
+        "type": "vae",
+        "format": "checkpoint",
+        "key": "00000000-0000-0000-0000-00000000002d",
+        "hash": "000000000000000000000000000000000000000000000000000000000000002d"
+      },
+      {
+        "name": "sk_anime_style_v1.0",
+        "base": "z-image",
+        "type": "lora",
+        "format": "lycoris",
+        "variant": null,
+        "key": "00000000-0000-0000-0000-00000000002e",
+        "hash": "000000000000000000000000000000000000000000000000000000000000002e"
+      },
+      {
+        "name": "z_image_turbo_bf16",
+        "base": "z-image",
+        "type": "main",
+        "format": "checkpoint",
+        "variant": "turbo",
+        "key": "00000000-0000-0000-0000-00000000002f",
+        "hash": "000000000000000000000000000000000000000000000000000000000000002f"
+      }
+    ]
+  }
+}

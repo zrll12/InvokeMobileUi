@@ -1,0 +1,15 @@
+{
+  "status": 200,
+  "body": [
+    {
+      "name": "InvokeMobileUi Phase 0",
+      "revision": 1,
+      "minimum_canvas_schema_version": 2,
+      "minimum_document_schema_version": 3,
+      "project_id": "00000000000000000000000000000014",
+      "board_id": "00000000-0000-0000-0000-000000000015",
+      "created_at": "2026-12-07T00:00:00Z",
+      "updated_at": "2026-12-07T00:00:00Z"
+    }
+  ]
+}

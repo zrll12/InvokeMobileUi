@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "body": {
+    "boards": [
+      {
+        "name": "InvokeMobileUi Phase 0",
+        "is_inbox": true,
+        "archived": false,
+        "board_id": "00000000-0000-0000-0000-000000000015",
+        "items": [
+          {
+            "category": "general",
+            "kind": "image",
+            "starred": false,
+            "name": "phase-0-sample.png",
+            "created_at": "2026-12-07T00:00:00Z"
+          }
+        ]
+      }
+    ]
+  }
+}

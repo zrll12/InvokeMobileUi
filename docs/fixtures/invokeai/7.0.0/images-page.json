@@ -1,0 +1,28 @@
+{
+  "status": 200,
+  "body": {
+    "limit": 5,
+    "offset": 0,
+    "total": 1,
+    "items": [
+      {
+        "image_origin": "internal",
+        "image_category": "general",
+        "width": 512,
+        "height": 512,
+        "is_intermediate": false,
+        "starred": false,
+        "has_workflow": true,
+        "file_size_bytes": 220035,
+        "image_url": "api/v1/images/i/phase-0-sample.png/full",
+        "thumbnail_url": "api/v1/images/i/phase-0-sample.png/thumbnail",
+        "image_name": "phase-0-sample.png",
+        "project_id": "00000000000000000000000000000014",
+        "board_id": "00000000-0000-0000-0000-000000000015",
+        "session_id": "00000000-0000-0000-0000-000000000007",
+        "created_at": "2026-12-07T00:00:00Z",
+        "updated_at": "2026-12-07T00:00:00Z"
+      }
+    ]
+  }
+}
