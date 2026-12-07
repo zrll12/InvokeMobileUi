@@ -1,57 +1,37 @@
 package cc.vastsea.zrll.invokemobileui
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
-import io.github.hristogochev.vortex.navigator.Navigator
-import io.github.hristogochev.vortex.tab.CurrentTabNoTransitions
-import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
-import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
-import io.github.suqi8.coui.kmp.basic.Scaffold
-import io.github.suqi8.coui.kmp.basic.TopAppBar
+import androidx.compose.runtime.rememberCoroutineScope
+import cc.vastsea.zrll.invokemobileui.invoke.ConnectionState
+import cc.vastsea.zrll.invokemobileui.invoke.InvokeApi
+import cc.vastsea.zrll.invokemobileui.invoke.createHttpClient
+import cc.vastsea.zrll.invokemobileui.invoke.rememberPlatformServices
+import cc.vastsea.zrll.invokemobileui.ui.navigation.Workspace
+import cc.vastsea.zrll.invokemobileui.ui.screen.ConnectionScreen
 import io.github.suqi8.coui.kmp.theme.COUITheme
 import io.github.suqi8.coui.kmp.theme.ColorSchemeMode
 import io.github.suqi8.coui.kmp.theme.ThemeController
 
-private val appTabs = listOf(HomeTab, AboutTab)
-
 @Composable
-@Preview
 fun App() {
-    val themeController = remember { ThemeController(ColorSchemeMode.System) }
-    COUITheme(controller = themeController) {
-        Navigator(screen = HomeTab) { navigator ->
-            val currentTab = navigator.current as AppTab
-            Scaffold(
-                modifier = Modifier.fillMaxSize(),
-                topBar = { TopAppBar(title = currentTab.title) },
-                bottomBar = {
-                    FloatingNavigationBar {
-                        appTabs.forEach { tab ->
-                            FloatingNavigationBarItem(
-                                selected = currentTab.key == tab.key,
-                                onClick = { navigator.current = tab },
-                                icon = tab.icon,
-                                label = tab.label,
-                            )
-                        }
-                    }
-                },
-            ) { contentPadding ->
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(contentPadding)
-                        .consumeWindowInsets(contentPadding),
-                ) {
-                    CurrentTabNoTransitions(navigator)
-                }
-            }
+    val platform = rememberPlatformServices()
+    val scope = rememberCoroutineScope()
+    val client = remember { createHttpClient() }
+    val api = remember(client) { InvokeApi(client) }
+    val state = remember(api, platform, scope) { ConnectionState(api, platform, scope) }
+    val theme = remember { ThemeController(ColorSchemeMode.System) }
+    DisposableEffect(client) { onDispose { client.close() } }
+    LaunchedEffect(state) { state.restore() }
+
+    COUITheme(controller = theme) {
+        val active = state.connection
+        if (active == null) {
+            ConnectionScreen(state)
+        } else {
+            Workspace(api, active, state, platform)
         }
     }
 }
