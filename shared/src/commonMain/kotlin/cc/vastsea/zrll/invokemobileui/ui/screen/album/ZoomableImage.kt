@@ -1,19 +1,16 @@
 package cc.vastsea.zrll.invokemobileui.ui.screen.album
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
@@ -44,19 +41,14 @@ internal fun ZoomableImage(image: ImageBitmap, description: String, onDismiss: (
     }
     val dismissGesture = albumDragToDismiss(canStart = { scale == 1f }, onDismiss)
     Box(
-        Modifier.fillMaxSize().clipToBounds()
+        Modifier.fillMaxSize()
             .onSizeChanged {
                 viewport = it
                 scale = 1f
                 translation = Offset.Zero
             }
             .transformable(transformState, canPan = { scale > 1f }, lockRotationOnZoomPan = true)
-            .then(dismissGesture.input)
-            .pointerInput(image) {
-                detectTapGestures(onDoubleTap = { position ->
-                    transform(position, Offset.Zero, (if (scale > 1f) 1f else 2.5f) / scale)
-                })
-            },
+            .then(dismissGesture.input),
     ) {
         Image(
             image, contentDescription = description,

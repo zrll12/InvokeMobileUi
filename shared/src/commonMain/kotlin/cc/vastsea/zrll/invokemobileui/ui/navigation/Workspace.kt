@@ -10,6 +10,10 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import cc.vastsea.zrll.invokemobileui.i18n.stringResource
 import cc.vastsea.zrll.invokemobileui.invoke.ConnectionState
 import cc.vastsea.zrll.invokemobileui.invoke.GalleryState
@@ -30,7 +34,7 @@ import invokemobileui.shared.generated.resources.Res
 import invokemobileui.shared.generated.resources.back
 import invokemobileui.shared.generated.resources.refresh_gallery
 import io.github.hristogochev.vortex.navigator.Navigator
-import io.github.hristogochev.vortex.screen.CurrentScreenNoTransitions
+import io.github.hristogochev.vortex.screen.CurrentScreen
 import io.github.suqi8.coui.kmp.basic.FloatingActionButton
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
@@ -89,41 +93,46 @@ internal fun Workspace(
                 LocalGalleryGrid provides galleryGrid,
             ) {
                 Navigator(screen = GenerateTab) { navigator ->
-                    val screen = navigator.current as WorkspaceScreen
-                    if (screen is PhotoScreen) {
-                        key(project.id) { CurrentScreenNoTransitions(navigator) }
-                    } else key(screen.key) {
-                        AppScaffold(
-                            title = stringResource(screen.title),
-                            pageKey = screen.key,
-                            blurTopBar = screen == GalleryTab,
-                            topBarState = galleryBar.takeIf { screen == GalleryTab },
-                            navigationIcon = {
-                                if (navigator.canPop) {
-                                    IconButton(onClick = { navigator.pop() }) {
-                                        Icon(COUIIcons.Back, contentDescription = stringResource(Res.string.back))
-                                    }
-                                }
-                            },
-                            floatingActionButton = {
-                                if (screen == GalleryTab) {
-                                    FloatingActionButton(onClick = gallery::refresh, enabled = !gallery.loading) {
-                                        Icon(COUIIcons.Refresh, contentDescription = stringResource(Res.string.refresh_gallery))
-                                    }
-                                }
-                            },
-                            bottomBar = {
-                                if (screen is WorkspaceTab) {
-                                    WorkspaceTabBar(selectedTab = screen, onSelect = {
-                                        if (screen != it) {
-                                            navigator.current = it
-                                            if (it == GalleryTab && !gallery.loading) gallery.refresh()
+                    CurrentScreen(
+                        navigator = navigator,
+                        modifier = Modifier.fillMaxSize().background(Color.Black),
+                    ) { displayedScreen ->
+                        val screen = displayedScreen as WorkspaceScreen
+                        if (screen is PhotoScreen) {
+                            key(project.id) { screen.Content() }
+                        } else {
+                            AppScaffold(
+                                title = stringResource(screen.title),
+                                pageKey = screen.key,
+                                blurTopBar = screen == GalleryTab,
+                                topBarState = galleryBar.takeIf { screen == GalleryTab },
+                                navigationIcon = {
+                                    if (navigator.canPop) {
+                                        IconButton(onClick = { navigator.pop() }) {
+                                            Icon(COUIIcons.Back, contentDescription = stringResource(Res.string.back))
                                         }
-                                    })
-                                }
-                            },
-                        ) {
-                            key(project.id) { CurrentScreenNoTransitions(navigator) }
+                                    }
+                                },
+                                floatingActionButton = {
+                                    if (screen == GalleryTab) {
+                                        FloatingActionButton(onClick = gallery::refresh, enabled = !gallery.loading) {
+                                            Icon(COUIIcons.Refresh, contentDescription = stringResource(Res.string.refresh_gallery))
+                                        }
+                                    }
+                                },
+                                bottomBar = {
+                                    if (screen is WorkspaceTab) {
+                                        WorkspaceTabBar(selectedTab = screen, onSelect = {
+                                            if (screen != it) {
+                                                navigator.current = it
+                                                if (it == GalleryTab && !gallery.loading) gallery.refresh()
+                                            }
+                                        })
+                                    }
+                                },
+                            ) {
+                                key(project.id) { screen.Content() }
+                            }
                         }
                     }
                 }

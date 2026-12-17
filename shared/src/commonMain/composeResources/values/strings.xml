@@ -89,4 +89,11 @@
     <string name="album_no_prompt">This image has no saved prompt.</string>
     <string name="album_close">Close</string>
     <string name="album_import_prompt">Import prompt</string>
+    <string name="image_cache">Image cache</string>
+    <string name="clear_image_cache">Clear image cache</string>
+    <string name="clearing_image_cache">Clearing image cache…</string>
+    <string name="image_cache_limit">Cache size limit</string>
+    <string name="image_cache_retention">Cache retention</string>
+    <string name="image_cache_age">%1$d days</string>
+    <string name="image_cache_usage">Currently using %1$s</string>
 </resources>

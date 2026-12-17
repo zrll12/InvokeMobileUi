@@ -89,4 +89,11 @@
     <string name="album_no_prompt">这张图片没有保存提示词。</string>
     <string name="album_close">关闭</string>
     <string name="album_import_prompt">导入提示词</string>
+    <string name="image_cache">图片缓存</string>
+    <string name="clear_image_cache">清除图片缓存</string>
+    <string name="clearing_image_cache">正在清除图片缓存…</string>
+    <string name="image_cache_limit">缓存大小上限</string>
+    <string name="image_cache_retention">缓存保留时间</string>
+    <string name="image_cache_age">%1$d 天</string>
+    <string name="image_cache_usage">当前占用 %1$s</string>
 </resources>

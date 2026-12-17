@@ -12,6 +12,7 @@ import cc.vastsea.zrll.invokemobileui.i18n.stringResource
 import cc.vastsea.zrll.invokemobileui.invoke.Board
 import cc.vastsea.zrll.invokemobileui.invoke.Project
 import cc.vastsea.zrll.invokemobileui.ui.component.FormMessage
+import cc.vastsea.zrll.invokemobileui.ui.component.ImageCacheSettingsPanel
 import cc.vastsea.zrll.invokemobileui.ui.component.LanguageSelect
 import cc.vastsea.zrll.invokemobileui.ui.component.WorkspaceSelect
 import cc.vastsea.zrll.invokemobileui.ui.component.pageContentPadding
@@ -27,6 +28,7 @@ import invokemobileui.shared.generated.resources.board
 import invokemobileui.shared.generated.resources.connection
 import invokemobileui.shared.generated.resources.disconnect
 import invokemobileui.shared.generated.resources.invokeai_version
+import invokemobileui.shared.generated.resources.image_cache
 import invokemobileui.shared.generated.resources.server_address
 import invokemobileui.shared.generated.resources.settings
 import io.github.suqi8.coui.kmp.basic.BasicComponent
@@ -87,6 +89,12 @@ internal data object SettingsTab : WorkspaceTab {
                         item { BasicComponent(title = stringResource(Res.string.invokeai_version), summary = server.version) }
                         item { BasicComponent(title = stringResource(Res.string.disconnect), enabled = !connection.loading, onClick = connection::clear) }
                     }
+                }
+            }
+            item(key = "cache") {
+                PreferenceCategory(title = stringResource(Res.string.image_cache))
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                    ImageCacheSettingsPanel(gallery)
                 }
             }
             item(key = "language") {

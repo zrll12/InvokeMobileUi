@@ -28,6 +28,7 @@ import invokemobileui.shared.generated.resources.Res
 import invokemobileui.shared.generated.resources.image
 import invokemobileui.shared.generated.resources.share_image
 import java.io.File
+import java.security.MessageDigest
 import java.security.KeyStore
 import java.util.UUID
 import javax.crypto.Cipher
@@ -194,5 +195,73 @@ private class AndroidServices(
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(send, getString(environment, Res.string.share_image)))
+    }
+
+    override suspend fun readImageCache(key: String): ImageFile? = withContext(Dispatchers.IO) {
+        val file = imageCacheFile(key)
+        val mime = File(file.path + ".type")
+        if (!file.exists() || !mime.exists()) null else ImageFile(file.readBytes(), mime.readText())
+    }
+
+    override suspend fun storeImageCache(key: String, image: ImageFile) = withContext(Dispatchers.IO) {
+        val file = imageCacheFile(key)
+        file.parentFile?.mkdirs()
+        val temporary = File(file.path + ".tmp")
+        temporary.writeBytes(image.bytes)
+        temporary.renameTo(file)
+        File(file.path + ".type").writeText(image.mimeType)
+        File(file.path + ".time").writeText(System.currentTimeMillis().toString())
+    }
+
+    override suspend fun clearImageCache() = withContext(Dispatchers.IO) {
+        File(context.cacheDir, "invoke-image-cache").deleteRecursively()
+        Unit
+    }
+
+    override suspend fun readImageCacheSettings(): ImageCacheSettings = withContext(Dispatchers.IO) {
+        ImageCacheSettings(
+            maxBytes = preferences.getLong("image_cache_max_bytes", ImageCacheSettings().maxBytes),
+            maxAgeDays = preferences.getInt("image_cache_max_age_days", ImageCacheSettings().maxAgeDays),
+        )
+    }
+
+    override suspend fun storeImageCacheSettings(settings: ImageCacheSettings) = withContext(Dispatchers.IO) {
+        check(preferences.edit()
+            .putLong("image_cache_max_bytes", settings.maxBytes)
+            .putInt("image_cache_max_age_days", settings.maxAgeDays)
+            .commit())
+    }
+
+    override suspend fun imageCacheUsage(): Long = withContext(Dispatchers.IO) {
+        imageCacheFiles().sumOf { it.length() }
+    }
+
+    override suspend fun pruneImageCache(maxBytes: Long, maxAgeMillis: Long) = withContext(Dispatchers.IO) {
+        val cutoff = System.currentTimeMillis() - maxAgeMillis
+        val entries = imageCacheFiles().sortedBy { it.lastModified() }.toMutableList()
+        entries.filter { it.lastModified() < cutoff }.forEach { deleteImageCacheEntry(it) }
+        var total = entries.filter { it.exists() }.sumOf { it.length() }
+        entries.filter { it.exists() }.forEach { file ->
+            if (total > maxBytes) {
+                total -= file.length()
+                deleteImageCacheEntry(file)
+            }
+        }
+    }
+
+    private fun imageCacheFiles(): List<File> =
+        File(context.cacheDir, "invoke-image-cache").listFiles()
+            ?.filter { it.extension == "data" } ?: emptyList()
+
+    private fun deleteImageCacheEntry(file: File) {
+        file.delete()
+        File(file.path + ".type").delete()
+        File(file.path + ".time").delete()
+    }
+
+    private fun imageCacheFile(key: String): File {
+        val digest = MessageDigest.getInstance("SHA-256").digest(key.encodeToByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return File(context.cacheDir, "invoke-image-cache/$digest.data")
     }
 }
