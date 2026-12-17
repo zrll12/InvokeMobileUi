@@ -6,10 +6,12 @@ import cc.vastsea.zrll.invokemobileui.ui.navigation.WorkspaceScreen
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBar
 import io.github.suqi8.coui.kmp.basic.FloatingNavigationBarItem
 import io.github.suqi8.coui.kmp.icon.COUIIcons
-import io.github.suqi8.coui.kmp.icon.extended.Photos
 import io.github.suqi8.coui.kmp.icon.extended.Create
 import io.github.suqi8.coui.kmp.icon.extended.ListView
 import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.GridView
+import io.github.suqi8.coui.kmp.icon.extended.GridViewFill
+import io.github.suqi8.coui.kmp.icon.extended.SettingsFill
 import io.github.suqi8.coui.kmp.icon.extended.Notes
 import io.github.suqi8.coui.kmp.icon.extended.NotesFill
 import io.github.hristogochev.vortex.transitions.FadeTransition
@@ -40,13 +42,13 @@ internal fun WorkspaceTabBar(
         FloatingNavigationBarItem(
             selected = selectedTab == GalleryTab,
             onClick = { onSelect(GalleryTab) },
-            icon = COUIIcons.Photos,
+            icon = if (selectedTab == GalleryTab) COUIIcons.GridViewFill else COUIIcons.GridView,
             label = stringResource(GalleryTab.title),
         )
         FloatingNavigationBarItem(
             selected = selectedTab == SettingsTab,
             onClick = { onSelect(SettingsTab) },
-            icon = COUIIcons.Settings,
+            icon = if (selectedTab == SettingsTab) COUIIcons.SettingsFill else COUIIcons.Settings,
             label = stringResource(SettingsTab.title),
         )
     }
