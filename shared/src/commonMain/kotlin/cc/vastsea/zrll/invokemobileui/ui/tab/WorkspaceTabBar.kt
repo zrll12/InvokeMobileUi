@@ -10,6 +10,8 @@ import io.github.suqi8.coui.kmp.icon.extended.Photos
 import io.github.suqi8.coui.kmp.icon.extended.Create
 import io.github.suqi8.coui.kmp.icon.extended.ListView
 import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.suqi8.coui.kmp.icon.extended.Notes
+import io.github.suqi8.coui.kmp.icon.extended.NotesFill
 import io.github.hristogochev.vortex.transitions.FadeTransition
 
 internal sealed interface WorkspaceTab : WorkspaceScreen {
@@ -32,7 +34,7 @@ internal fun WorkspaceTabBar(
         FloatingNavigationBarItem(
             selected = selectedTab == QueueTab,
             onClick = { onSelect(QueueTab) },
-            icon = COUIIcons.ListView,
+            icon = if (selectedTab == QueueTab) COUIIcons.NotesFill else COUIIcons.Notes,
             label = stringResource(QueueTab.title),
         )
         FloatingNavigationBarItem(
