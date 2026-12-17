@@ -21,7 +21,19 @@ internal interface PlatformServices {
     suspend fun allowConnection(address: ServerAddress): Boolean = true
     suspend fun saveImage(name: String, image: ImageFile): Boolean
     suspend fun shareImage(name: String, image: ImageFile)
+    suspend fun readImageCache(key: String): ImageFile? = null
+    suspend fun storeImageCache(key: String, image: ImageFile) = Unit
+    suspend fun clearImageCache() = Unit
+    suspend fun readImageCacheSettings(): ImageCacheSettings = ImageCacheSettings()
+    suspend fun storeImageCacheSettings(settings: ImageCacheSettings) = Unit
+    suspend fun imageCacheUsage(): Long = 0
+    suspend fun pruneImageCache(maxBytes: Long, maxAgeMillis: Long) = Unit
 }
+
+internal data class ImageCacheSettings(
+    val maxBytes: Long = 512L * 1024 * 1024,
+    val maxAgeDays: Int = 30,
+)
 
 @Composable
 internal expect fun rememberPlatformServices(): PlatformServices

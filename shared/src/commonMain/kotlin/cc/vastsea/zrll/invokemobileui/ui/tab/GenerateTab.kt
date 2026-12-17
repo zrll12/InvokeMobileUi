@@ -4,10 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -15,8 +12,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import cc.vastsea.zrll.invokemobileui.i18n.UiMessage
 import cc.vastsea.zrll.invokemobileui.invoke.connectionError
@@ -33,15 +28,18 @@ import cc.vastsea.zrll.invokemobileui.ui.component.ModelList
 import cc.vastsea.zrll.invokemobileui.ui.component.pageContentPadding
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGallery
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGeneration
+import cc.vastsea.zrll.invokemobileui.ui.screen.GenerationAdvancedScreen
 import invokemobileui.shared.generated.resources.*
 import io.github.hristogochev.vortex.navigator.LocalNavigator
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Button
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
-import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.InputView
 import io.github.suqi8.coui.kmp.basic.Text
-import io.github.suqi8.coui.kmp.basic.TextField
+import io.github.suqi8.coui.kmp.basic.Icon
+import io.github.suqi8.coui.kmp.icon.COUIIcons
+import io.github.suqi8.coui.kmp.icon.extended.ChevronForward
+import io.github.suqi8.coui.kmp.theme.COUITheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -116,13 +114,18 @@ internal data object GenerateTab : WorkspaceTab {
                 ImageSizeList(form, policy)
             }
             item {
-                Card(Modifier.fillMaxWidth()) {
-                    BasicComponent(
-                        title = stringResource(if (form.advanced) Res.string.generation_hide_advanced else Res.string.generation_advanced),
-                        onClick = { form.advanced = !form.advanced },
-                    )
-                    if (form.advanced) AdvancedSettings(form, policy?.defaultSteps ?: 8, onDone = { focus.clearFocus() })
-                }
+                BasicComponent(
+                    title = stringResource(Res.string.generation_advanced),
+                    onClick = { navigator.push(GenerationAdvancedScreen(form, policy?.defaultSteps ?: 8)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    endActions = {
+                        Icon(
+                            COUIIcons.ChevronForward,
+                            contentDescription = null,
+                            tint = COUITheme.colorScheme.labelSecondary,
+                        )
+                    },
+                )
             }
 
             item {
@@ -180,32 +183,3 @@ private data class ComponentLoad(
     val slots: List<GenerationComponent>? = null,
     val error: UiMessage? = null,
 )
-
-@Composable
-private fun AdvancedSettings(form: GenerationForm, defaultSteps: Int, onDone: () -> Unit) {
-    Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextField(
-            state = form.steps,
-            modifier = Modifier.fillMaxWidth(),
-            label = stringResource(Res.string.generation_steps, defaultSteps),
-            isError = !form.validSteps,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            maxCount = 3,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            onKeyboardAction = { onDone() },
-        )
-        TextField(
-            state = form.seed,
-            modifier = Modifier.fillMaxWidth(),
-            label = stringResource(Res.string.generation_seed),
-            isError = !form.validSeed,
-            lineLimits = TextFieldLineLimits.SingleLine,
-            maxCount = 10,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            onKeyboardAction = { onDone() },
-        )
-        if (!form.validSteps || !form.validSeed) {
-            FormMessage(UiMessage(if (!form.validSteps) Res.string.generation_steps_range else Res.string.generation_seed_range), error = true)
-        }
-    }
-}

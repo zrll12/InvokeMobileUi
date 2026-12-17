@@ -10,8 +10,12 @@ import io.github.suqi8.coui.kmp.icon.extended.Photos
 import io.github.suqi8.coui.kmp.icon.extended.Create
 import io.github.suqi8.coui.kmp.icon.extended.ListView
 import io.github.suqi8.coui.kmp.icon.extended.Settings
+import io.github.hristogochev.vortex.transitions.FadeTransition
 
-internal sealed interface WorkspaceTab : WorkspaceScreen
+internal sealed interface WorkspaceTab : WorkspaceScreen {
+    override val onAppearTransition get() = FadeTransition
+    override val onDisappearTransition get() = FadeTransition
+}
 
 @Composable
 internal fun WorkspaceTabBar(

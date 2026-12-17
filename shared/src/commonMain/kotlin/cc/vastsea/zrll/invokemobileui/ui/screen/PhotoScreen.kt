@@ -21,6 +21,7 @@ import cc.vastsea.zrll.invokemobileui.ui.tab.GenerateTab
 import invokemobileui.shared.generated.resources.Res
 import invokemobileui.shared.generated.resources.image
 import io.github.hristogochev.vortex.navigator.LocalNavigator
+import io.github.hristogochev.vortex.transitions.SlideTransition
 import io.github.suqi8.coui.kmp.basic.Scaffold
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -33,6 +34,8 @@ internal data class PhotoScreen(
 ) : WorkspaceScreen {
     override val key: String get() = "photo:$name"
     override val title get() = Res.string.image
+    override val onAppearTransition get() = SlideTransition.Horizontal.Appear
+    override val onDisappearTransition get() = SlideTransition.Horizontal.Disappear
 
     @Composable
     override fun Content() {
@@ -71,7 +74,7 @@ internal data class PhotoScreen(
         COUITheme(controller = remember { ThemeController(ColorSchemeMode.Dark) }) {
             Scaffold(
                 modifier = Modifier.fillMaxSize(),
-                containerColor = Color(0xFF111216),
+                containerColor = Color.Black,
             ) {
                 Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     Column(
