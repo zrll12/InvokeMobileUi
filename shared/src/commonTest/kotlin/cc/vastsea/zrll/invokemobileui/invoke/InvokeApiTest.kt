@@ -1,5 +1,10 @@
 package cc.vastsea.zrll.invokemobileui.invoke
 
+import cc.vastsea.zrll.invokemobileui.i18n.LocalizedArgumentException
+import cc.vastsea.zrll.invokemobileui.invoke.generation.GenerationProjectSettings
+import cc.vastsea.zrll.invokemobileui.invoke.generation.generationProjectSettings
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.generation_project_schema_unsupported
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -19,6 +24,42 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 class InvokeApiTest {
+    @Test
+    fun generationReadsSplitWorkspaceSettingsAndAdvertisesProjectSchemas() = runBlocking {
+        val client = HttpClient(MockEngine { request ->
+            assertEquals("8", request.url.parameters["max_canvas_schema_version"])
+            assertEquals("4", request.url.parameters["max_document_schema_version"])
+            assertEquals("Bearer fixture-token", request.headers[HttpHeaders.Authorization])
+            when (request.url.encodedPath) {
+                "/api/v1/projects/split" -> respond(
+                    """{"data":{"documentSchemaVersion":4},"workspace":{"data":{"settings":{
+                        "useCpuNoise":false,"useNsfwChecker":true,"useWatermark":null
+                    }}}}""",
+                )
+                "/api/v1/projects/legacy" -> respond(
+                    """{"data":{"documentSchemaVersion":3,"settings":{"useWatermark":true}},"workspace":null}""",
+                )
+                else -> respondError(HttpStatusCode.PreconditionFailed)
+            }
+        })
+        client.use {
+            val api = InvokeApi(client)
+            val connection = ServerConnection(ServerAddress.parse("https://example.com"), "7.0.0", "fixture-token")
+            assertEquals(
+                GenerationProjectSettings(useCpuNoise = false, useNsfwChecker = true),
+                api.generationProjectSettings(connection, "split"),
+            )
+            assertEquals(
+                GenerationProjectSettings(useWatermark = true),
+                api.generationProjectSettings(connection, "legacy"),
+            )
+            val failure = assertFailsWith<LocalizedArgumentException> {
+                api.generationProjectSettings(connection, "future")
+            }
+            assertEquals(Res.string.generation_project_schema_unsupported, failure.uiMessage.resource)
+        }
+    }
+
     @Test
     fun requiresHttpsOutsideLocalNetwork() {
         assertTrue(ServerAddress.parse("http://192.168.2.40:9090").local)
@@ -144,7 +185,14 @@ internal class TestPlatformServices(override val supportsPersistentLogin: Boolea
     private var saved: ServerConnection? = null
     private val workspaces = mutableMapOf<ServerAddress, WorkspaceSelection>()
 
+    private var language: String? = null
+    override fun readLanguage(): String? = language
+    override fun saveLanguage(tag: String) { language = tag }
+
     override suspend fun readConnection() = saved
+    private val queues = mutableMapOf<String, String>()
+    override suspend fun readGenerationQueue(key: String) = queues[key]
+    override suspend fun storeGenerationQueue(key: String, value: String) { queues[key] = value }
     override suspend fun readWorkspace(address: ServerAddress) = workspaces[address]
     override suspend fun storeWorkspace(address: ServerAddress, selection: WorkspaceSelection) { workspaces[address] = selection }
     override suspend fun storeConnection(connection: ServerConnection) { saved = connection }

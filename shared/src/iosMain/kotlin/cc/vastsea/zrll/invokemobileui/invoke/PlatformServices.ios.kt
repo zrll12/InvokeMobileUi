@@ -43,6 +43,21 @@ internal actual fun rememberPlatformServices(): PlatformServices {
 }
 
 private class IosServices(private val storage: IosConnectionStorage) : PlatformServices {
+    override fun readLanguage(): String? = NSUserDefaults.standardUserDefaults.stringForKey("app_language")
+
+    override fun saveLanguage(tag: String) {
+        NSUserDefaults.standardUserDefaults.setObject(tag, forKey = "app_language")
+    }
+
+    override suspend fun readGenerationQueue(key: String): String? =
+        NSUserDefaults.standardUserDefaults.stringForKey("generation:$key")
+
+    override suspend fun storeGenerationQueue(key: String, value: String) {
+        val defaults = NSUserDefaults.standardUserDefaults
+        defaults.setObject(value, forKey = "generation:$key")
+        check(defaults.synchronize())
+    }
+
     override suspend fun readWorkspace(address: ServerAddress): WorkspaceSelection? =
         NSUserDefaults.standardUserDefaults.stringForKey("workspace:${address.value}")?.let {
             invokeJson.decodeFromString<WorkspaceSelection>(it)

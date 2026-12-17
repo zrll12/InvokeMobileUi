@@ -1,5 +1,25 @@
 package cc.vastsea.zrll.invokemobileui.invoke
 
+import cc.vastsea.zrll.invokemobileui.i18n.LocalizedArgumentException
+import cc.vastsea.zrll.invokemobileui.i18n.UiMessage
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.access_denied
+import invokemobileui.shared.generated.resources.check_server_address
+import invokemobileui.shared.generated.resources.endpoint_not_found
+import invokemobileui.shared.generated.resources.image_unavailable
+import invokemobileui.shared.generated.resources.incompatible_response
+import invokemobileui.shared.generated.resources.invalid_credentials
+import invokemobileui.shared.generated.resources.redirect_blocked
+import invokemobileui.shared.generated.resources.remote_requires_https
+import invokemobileui.shared.generated.resources.server_address_http_only
+import invokemobileui.shared.generated.resources.server_address_invalid
+import invokemobileui.shared.generated.resources.server_address_required
+import invokemobileui.shared.generated.resources.server_http_error
+import invokemobileui.shared.generated.resources.server_setup_required
+import invokemobileui.shared.generated.resources.server_unreachable
+import invokemobileui.shared.generated.resources.sign_in_again
+import invokemobileui.shared.generated.resources.unsupported_image_format
+import invokemobileui.shared.generated.resources.unsupported_server_version
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.bearerAuth
@@ -7,6 +27,7 @@ import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.prepareGet
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
@@ -23,6 +44,7 @@ import kotlinx.io.readByteArray
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 internal data class ServerAddress(val value: String, val local: Boolean) {
@@ -31,21 +53,25 @@ internal data class ServerAddress(val value: String, val local: Boolean) {
     companion object {
         fun parse(input: String): ServerAddress {
             val text = input.trim().trimEnd('/')
-            require(text.isNotEmpty() && text.none { it.isWhitespace() || it == '\\' }) {
-                "Enter a server address, including its port if needed."
+            if (text.isEmpty() || text.any { it.isWhitespace() || it == '\\' }) {
+                throw LocalizedArgumentException(Res.string.server_address_required)
             }
             val endpoint = if ("://" in text) text else "https://$text"
             val url = try {
                 Url(endpoint)
             } catch (_: IllegalArgumentException) {
-                throw IllegalArgumentException("Enter a valid server address.")
+                throw LocalizedArgumentException(Res.string.server_address_invalid)
             }
-            require(url.host.isNotBlank() && url.user == null && url.password == null &&
+            if (!(url.host.isNotBlank() && url.user == null && url.password == null &&
                 url.parameters.isEmpty() && '?' !in text && '#' !in text &&
                 url.protocol in setOf(URLProtocol.HTTP, URLProtocol.HTTPS)
-            ) { "Use an HTTP or HTTPS server address without credentials, a query, or a fragment." }
+            )) {
+                throw LocalizedArgumentException(Res.string.server_address_http_only)
+            }
             val local = isLocalHost(url.host)
-            require(url.protocol == URLProtocol.HTTPS || local) { "Remote connections require HTTPS." }
+            if (url.protocol != URLProtocol.HTTPS && !local) {
+                throw LocalizedArgumentException(Res.string.remote_requires_https)
+            }
             return ServerAddress(url.toString().trimEnd('/'), local)
         }
     }
@@ -114,11 +140,13 @@ internal val invokeJson = Json { ignoreUnknownKeys = true }
 internal class InvokeApi(private val client: HttpClient) {
     suspend fun check(address: ServerAddress): ServerCheck {
         val version = get<VersionDto>(address, "api/v1/app/version").version
-        require(version.substringBefore('.') == "7") {
-            "InvokeAI $version is incompatible. This client supports InvokeAI 7."
+        if (version.substringBefore('.') != "7") {
+            throw LocalizedArgumentException(Res.string.unsupported_server_version, version)
         }
         val auth = get<AuthDto>(address, "api/v1/auth/status")
-        require(!auth.setupRequired) { "Finish server setup in InvokeAI before connecting." }
+        if (auth.setupRequired) {
+            throw LocalizedArgumentException(Res.string.server_setup_required)
+        }
         return ServerCheck(address, version, auth.enabled)
     }
 
@@ -169,16 +197,35 @@ internal class InvokeApi(private val client: HttpClient) {
         }.execute { response ->
             response.checked()
             val type = response.contentType()?.withoutParameters()?.toString().orEmpty()
-            require(type in setOf("image/png", "image/webp", "image/jpeg", "image/gif")) {
-                "The server returned an unsupported image format."
+            if (type !in setOf("image/png", "image/webp", "image/jpeg", "image/gif")) {
+                throw LocalizedArgumentException(Res.string.unsupported_image_format)
             }
             val bytes = response.bodyAsChannel().readBuffer(limit + 1).readByteArray()
-            require(bytes.isNotEmpty() && bytes.size <= limit) { "The image is unavailable or too large." }
+            if (bytes.isEmpty() || bytes.size > limit) {
+                throw LocalizedArgumentException(Res.string.image_unavailable)
+            }
             ImageFile(bytes, type)
         }
     }
 
-    private suspend inline fun <reified T> get(address: ServerAddress, path: String, token: String? = null): T {
+    suspend inline fun <reified T> postJson(connection: ServerConnection, path: String, body: JsonObject): T =
+        invokeJson.decodeFromString(post(connection, path, body).bodyAsText())
+
+    suspend fun post(connection: ServerConnection, path: String, body: JsonObject): HttpResponse =
+        client.post(connection.address.route(path)) {
+            connection.token?.let { bearerAuth(it) }
+            contentType(ContentType.Application.Json)
+            setBody(body.toString())
+        }.checked()
+
+    suspend inline fun <reified T> put(connection: ServerConnection, path: String): T {
+        val response = client.put(connection.address.route(path)) {
+            connection.token?.let { bearerAuth(it) }
+        }.checked()
+        return invokeJson.decodeFromString(response.bodyAsText())
+    }
+
+    suspend inline fun <reified T> get(address: ServerAddress, path: String, token: String? = null): T {
         val response = client.get(address.route(path)) { token?.let { bearerAuth(it) } }.checked()
         return invokeJson.decodeFromString(response.bodyAsText())
     }
@@ -191,17 +238,18 @@ private fun HttpResponse.checked(): HttpResponse {
     return this
 }
 
-internal fun connectionError(error: Exception, duringLogin: Boolean = false): String = when (error) {
+internal fun connectionError(error: Exception, duringLogin: Boolean = false): UiMessage = when (error) {
     is ServerFailure -> when (error.status) {
-        HttpStatusCode.Unauthorized.value -> if (duringLogin) "Check your email and password." else "Sign in again to continue."
-        HttpStatusCode.Forbidden.value -> "This account does not have access."
-        HttpStatusCode.NotFound.value -> "This address does not expose the requested InvokeAI endpoint."
-        in 300..399 -> "Enter the server’s final address. Redirects are blocked."
-        else -> "InvokeAI returned HTTP ${error.status}. Try again."
+        HttpStatusCode.Unauthorized.value -> if (duringLogin) UiMessage(Res.string.invalid_credentials) else UiMessage(Res.string.sign_in_again)
+        HttpStatusCode.Forbidden.value -> UiMessage(Res.string.access_denied)
+        HttpStatusCode.NotFound.value -> UiMessage(Res.string.endpoint_not_found)
+        in 300..399 -> UiMessage(Res.string.redirect_blocked)
+        else -> UiMessage(Res.string.server_http_error, error.status)
     }
-    is kotlinx.serialization.SerializationException -> "The server returned an incompatible InvokeAI response."
-    is IllegalArgumentException -> error.message ?: "Check your server address."
-    else -> "The server could not be reached. Check the address and your network."
+    is kotlinx.serialization.SerializationException -> UiMessage(Res.string.incompatible_response)
+    is LocalizedArgumentException -> error.uiMessage
+    is IllegalArgumentException -> UiMessage(Res.string.check_server_address)
+    else -> UiMessage(Res.string.server_unreachable)
 }
 
 internal fun createHttpClient(): HttpClient = HttpClient {

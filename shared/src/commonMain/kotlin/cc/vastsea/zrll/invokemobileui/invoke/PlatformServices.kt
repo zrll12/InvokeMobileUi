@@ -1,13 +1,21 @@
 package cc.vastsea.zrll.invokemobileui.invoke
 
 import androidx.compose.runtime.Composable
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.share
 
 internal interface PlatformServices {
-    val shareLabel: String get() = "Share"
+    val shareLabel get() = Res.string.share
+    @Composable
+    fun AlbumSystemBars() = Unit
+    fun readLanguage(): String?
+    fun saveLanguage(tag: String)
     val supportsPersistentLogin: Boolean get() = true
     suspend fun readConnection(): ServerConnection?
     suspend fun storeConnection(connection: ServerConnection)
     suspend fun clearConnection()
+    suspend fun readGenerationQueue(key: String): String?
+    suspend fun storeGenerationQueue(key: String, value: String)
     suspend fun readWorkspace(address: ServerAddress): WorkspaceSelection?
     suspend fun storeWorkspace(address: ServerAddress, selection: WorkspaceSelection)
     suspend fun allowConnection(address: ServerAddress): Boolean = true

@@ -18,6 +18,15 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import cc.vastsea.zrll.invokemobileui.i18n.UiMessage
+import cc.vastsea.zrll.invokemobileui.i18n.localized
+import cc.vastsea.zrll.invokemobileui.i18n.stringResource
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.cancel
+import invokemobileui.shared.generated.resources.choose_or_create
+import invokemobileui.shared.generated.resources.create
+import invokemobileui.shared.generated.resources.creating
+import invokemobileui.shared.generated.resources.name
 import io.github.suqi8.coui.kmp.basic.DropdownEntry
 import io.github.suqi8.coui.kmp.basic.DropdownItem
 import io.github.suqi8.coui.kmp.basic.TextField
@@ -35,16 +44,16 @@ internal fun <T> WorkspaceSelect(
     nameOf: (T) -> String,
     enabled: Boolean,
     onSelect: (T) -> Unit,
-    onCreate: (String, (String?) -> Unit) -> Unit,
+    onCreate: (String, (UiMessage?) -> Unit) -> Unit,
 ) {
     var showDialog by remember { mutableStateOf(false) }
     val name = rememberTextFieldState()
     var submitting by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<UiMessage?>(null) }
 
     OverlayDropdownPreference(
         title = title,
-        summary = if (current == null) "Choose or create" else null,
+        summary = if (current == null) stringResource(Res.string.choose_or_create) else null,
         enabled = enabled,
         entry = DropdownEntry(
             items = items.map { item ->
@@ -75,7 +84,7 @@ internal fun <T> WorkspaceSelect(
     OverlayDialog(
         show = showDialog,
         title = createTitle,
-        summary = if (submitting) "Creating…" else error,
+        summary = if (submitting) stringResource(Res.string.creating) else error?.localized(),
         onDismissRequest = { if (!submitting) showDialog = false },
         customContent = {
             val focus = remember { FocusRequester() }
@@ -83,7 +92,7 @@ internal fun <T> WorkspaceSelect(
             TextField(
                 state = name,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).focusRequester(focus),
-                label = "Name",
+                label = stringResource(Res.string.name),
                 readOnly = submitting,
                 maxCount = 300,
                 lineLimits = TextFieldLineLimits.SingleLine,
@@ -97,12 +106,12 @@ internal fun <T> WorkspaceSelect(
     ) {
         DialogButtonBar(
             negative = DialogButtonBarAction(
-                text = "Cancel",
+                text = stringResource(Res.string.cancel),
                 enabled = !submitting,
                 onClick = { showDialog = false },
             ),
             positive = DialogButtonBarAction(
-                text = "Create",
+                text = stringResource(Res.string.create),
                 enabled = canSubmit,
                 recommended = true,
                 onClick = ::submit,

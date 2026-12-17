@@ -3,8 +3,16 @@ package cc.vastsea.zrll.invokemobileui.invoke
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import cc.vastsea.zrll.invokemobileui.i18n.LocalizedArgumentException
+import cc.vastsea.zrll.invokemobileui.i18n.UiMessage
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.local_network_permission
+import invokemobileui.shared.generated.resources.session_expired
+import invokemobileui.shared.generated.resources.session_expired_storage_error
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 internal class ConnectionState(
@@ -12,6 +20,8 @@ internal class ConnectionState(
     private val platform: PlatformServices,
     private val scope: CoroutineScope,
 ) {
+    private var connectionJob: Job? = null
+
     val supportsPersistentLogin get() = platform.supportsPersistentLogin
 
     var connection by mutableStateOf<ServerConnection?>(null)
@@ -22,13 +32,29 @@ internal class ConnectionState(
         private set
     var loading by mutableStateOf(true)
         private set
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<UiMessage?>(null)
         private set
 
+    var canRetryRestore by mutableStateOf(false)
+        private set
+
+    fun retryRestore() {
+        if (!loading && canRetryRestore) scope.launch { restore() }
+    }
+
+    fun cancelConnection() {
+        connectionJob?.cancel()
+        loading = false
+    }
+
     suspend fun restore() {
+        connectionJob = currentCoroutineContext()[Job]
         loading = true
+        canRetryRestore = false
+        error = null
+        var saved: ServerConnection? = null
         try {
-            val saved = platform.readConnection() ?: return
+            saved = platform.readConnection() ?: return
             address = saved.address.value
             ensureAllowed(saved.address)
             val checked = api.check(saved.address)
@@ -43,14 +69,30 @@ internal class ConnectionState(
         } catch (failure: CancellationException) {
             throw failure
         } catch (failure: Exception) {
-            error = connectionError(failure)
+            if (saved != null && failure is ServerFailure && failure.status == 401 && checkedServer != null) {
+                error = UiMessage(Res.string.session_expired)
+                try {
+                    platform.storeConnection(saved.copy(token = null))
+                } catch (storageFailure: CancellationException) {
+                    throw storageFailure
+                } catch (_: Exception) {
+                    error = UiMessage(Res.string.session_expired_storage_error)
+                }
+            } else {
+                error = connectionError(failure)
+                canRetryRestore = saved != null && (failure is kotlinx.io.IOException ||
+                    failure is io.ktor.client.plugins.HttpRequestTimeoutException ||
+                    failure is ServerFailure && failure.status >= 500)
+            }
         } finally {
             loading = false
+            if (connectionJob == currentCoroutineContext()[Job]) connectionJob = null
         }
     }
 
     fun edit(value: String) {
         address = value
+        canRetryRestore = false
         checkedServer = null
         error = null
     }
@@ -83,7 +125,7 @@ internal class ConnectionState(
         this.connection = null
         checkedServer = ServerCheck(connection.address, connection.version, needsLogin = true)
         address = connection.address.value
-        error = "Your session expired. Sign in again to continue."
+        error = UiMessage(Res.string.session_expired)
         loading = true
         scope.launch {
             try {
@@ -91,7 +133,7 @@ internal class ConnectionState(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (_: Exception) {
-                error = "Your session expired. The saved connection could not be updated."
+                error = UiMessage(Res.string.session_expired_storage_error)
             } finally {
                 loading = false
             }
@@ -99,8 +141,8 @@ internal class ConnectionState(
     }
 
     private suspend fun ensureAllowed(address: ServerAddress) {
-        require(platform.allowConnection(address)) {
-            "Allow local network access in system settings to connect to this server."
+        if (!platform.allowConnection(address)) {
+            throw LocalizedArgumentException(Res.string.local_network_permission)
         }
     }
 
@@ -114,8 +156,9 @@ internal class ConnectionState(
     private fun runConnectionAction(duringLogin: Boolean = false, action: suspend () -> Unit) {
         if (loading) return
         error = null
+        canRetryRestore = false
         loading = true
-        scope.launch {
+        connectionJob = scope.launch {
             try {
                 action()
             } catch (failure: CancellationException) {
@@ -124,6 +167,7 @@ internal class ConnectionState(
                 error = connectionError(failure, duringLogin)
             } finally {
                 loading = false
+                if (connectionJob == currentCoroutineContext()[Job]) connectionJob = null
             }
         }
     }

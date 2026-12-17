@@ -49,6 +49,7 @@
 - [connection.json](fixtures/invokeai/7.0.0/connection.json)、[models.json](fixtures/invokeai/7.0.0/models.json)、[projects.json](fixtures/invokeai/7.0.0/projects.json)、[project-boards.json](fixtures/invokeai/7.0.0/project-boards.json) 和 [images-page.json](fixtures/invokeai/7.0.0/images-page.json) 保留客户端需要的响应字段。
 - [最小图请求](fixtures/invokeai/7.0.0/enqueue-add.request.json) 和 [最小图队列](fixtures/invokeai/7.0.0/add-queue.json) 展示无模型任务的提交、回执和结果。
 - [文生图请求](fixtures/invokeai/7.0.0/enqueue-text-to-image.request.json) 和 [文生图队列](fixtures/invokeai/7.0.0/image-queue.json) 展示同一项目中 Z-Image 的入队和图片结果。运行请求样本前需替换项目、画板和模型标识，并新生成幂等键。队列结果以执行节点 ID 为键，可通过 `prepared_source_mapping` 对回生成图中的节点 ID。
+- [模型能力样本](fixtures/invokeai/7.0.0/generation-capabilities.json) 是官方 7.0.0 架构能力测试表中 Krea 2、Z-Image 和 SDXL 的条目，供原生生成表单的编译回归使用。
 - [媒体下载记录](fixtures/invokeai/7.0.0/media.json) 记录响应类型、尺寸、长度及校验值；另附[缩略图](fixtures/invokeai/7.0.0/sample-thumbnail.webp)和[原图](fixtures/invokeai/7.0.0/sample-full.png)的去元数据样本。
 
 响应样本省略了账号资料和内部执行字段，实例的 ID、日期和模型散列值已替换为稳定占位值。表中的任务编号是实际服务端编号，样本使用独立的测试编号。

@@ -27,12 +27,22 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import cc.vastsea.zrll.invokemobileui.i18n.UiMessage
+import cc.vastsea.zrll.invokemobileui.i18n.stringResource
 import cc.vastsea.zrll.invokemobileui.invoke.GalleryState
 import cc.vastsea.zrll.invokemobileui.ui.component.FormMessage
 import cc.vastsea.zrll.invokemobileui.ui.component.GalleryNotice
 import cc.vastsea.zrll.invokemobileui.ui.component.pageContentPadding
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGallery
+import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGalleryGrid
 import cc.vastsea.zrll.invokemobileui.ui.screen.PhotoScreen
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.empty_board
+import invokemobileui.shared.generated.resources.gallery
+import invokemobileui.shared.generated.resources.loading_gallery
+import invokemobileui.shared.generated.resources.no_boards
+import invokemobileui.shared.generated.resources.open_image
+import invokemobileui.shared.generated.resources.retry
 import io.github.hristogochev.vortex.navigator.LocalNavigator
 import io.github.suqi8.coui.kmp.basic.Button
 import io.github.suqi8.coui.kmp.basic.CircularProgressIndicator
@@ -46,7 +56,7 @@ import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 import kotlinx.coroutines.CancellationException
 
 internal data object GalleryTab : WorkspaceTab {
-    override val title = "Gallery"
+    override val title get() = Res.string.gallery
 
     @Composable
     override fun Content() {
@@ -55,6 +65,7 @@ internal data object GalleryTab : WorkspaceTab {
         key(state.board?.id) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(148.dp),
+                state = LocalGalleryGrid.current,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = pageContentPadding(bottom = FloatingActionButtonDefaults.MinHeight + 24.dp),
                 flingBehavior = rememberCOUIFlingBehavior(),
@@ -64,16 +75,16 @@ internal data object GalleryTab : WorkspaceTab {
                 if (state.images.isEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         when {
-                            state.loading -> GalleryNotice("Loading gallery…", busy = true)
+                            state.loading -> GalleryNotice(UiMessage(Res.string.loading_gallery), busy = true)
                             state.error != null -> GalleryNotice(checkNotNull(state.error), state::retry)
-                            state.board == null -> GalleryNotice("This project has no available boards.")
-                            else -> GalleryNotice("There are no images in this board.")
+                            state.board == null -> GalleryNotice(UiMessage(Res.string.no_boards))
+                            else -> GalleryNotice(UiMessage(Res.string.empty_board))
                         }
                     }
                 } else {
                     items(state.images, key = { it.name }) { image ->
                         Thumbnail(state, image.name) {
-                            navigator.push(PhotoScreen(image.name, image.width, image.height))
+                            navigator.push(PhotoScreen(image.name, image.width, image.height, state.board?.id))
                         }
                     }
                     if (state.hasMore || state.loading || state.error != null) {
@@ -86,7 +97,7 @@ internal data object GalleryTab : WorkspaceTab {
                                 if (error != null) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                         FormMessage(error, error = true)
-                                        Button(onClick = state::retry) { Text("Retry") }
+                                        Button(onClick = state::retry) { Text(stringResource(Res.string.retry)) }
                                     }
                                 } else if (state.loading) CircularProgressIndicator(size = 24.dp)
                             }
@@ -112,7 +123,7 @@ private fun Thumbnail(state: GalleryState, name: String, open: () -> Unit) {
     Box(
         Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp))
             .background(COUITheme.colorScheme.card)
-            .clickable(onClickLabel = "Open image", role = Role.Button, onClick = open),
+            .clickable(onClickLabel = stringResource(Res.string.open_image), role = Role.Button, onClick = open),
         contentAlignment = Alignment.Center,
     ) {
         val bitmap = image

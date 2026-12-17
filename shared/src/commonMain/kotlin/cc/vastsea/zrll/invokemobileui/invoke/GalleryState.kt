@@ -4,6 +4,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import cc.vastsea.zrll.invokemobileui.i18n.UiMessage
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.project_loading_wait
+import invokemobileui.shared.generated.resources.read_workspace_error
+import invokemobileui.shared.generated.resources.save_workspace_error
+import invokemobileui.shared.generated.resources.workspace_loading_wait
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -11,9 +18,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
-import kotlin.coroutines.coroutineContext
 
 internal class GalleryState(
     private val api: InvokeApi,
@@ -34,12 +42,12 @@ internal class GalleryState(
         private set
     var loading by mutableStateOf(true)
         private set
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<UiMessage?>(null)
         private set
     var hasMore by mutableStateOf(false)
         private set
 
-    var selectionWarning by mutableStateOf<String?>(null)
+    var selectionWarning by mutableStateOf<UiMessage?>(null)
         private set
 
     private var selection: WorkspaceSelection? = null
@@ -49,6 +57,7 @@ internal class GalleryState(
     private var nextOffset = 0
     private var request: Job? = null
     private var retry: () -> Unit = ::refresh
+    private val thumbnailLoads = Semaphore(4)
     private val thumbnails = LinkedHashMap<String, ImageBitmap>()
     private var thumbnailBytes = 0L
 
@@ -60,7 +69,7 @@ internal class GalleryState(
             } catch (failure: CancellationException) {
                 throw failure
             } catch (_: Exception) {
-                selectionWarning = "Could not read the last workspace selection."
+                selectionWarning = UiMessage(Res.string.read_workspace_error)
             }
             restored = true
         }
@@ -89,9 +98,9 @@ internal class GalleryState(
         start(::refresh) { loadBoard(activeProject, selected) }
     }
 
-    fun createProject(name: String, result: (String?) -> Unit) {
+    fun createProject(name: String, result: (UiMessage?) -> Unit) {
         if (loading) {
-            result("Wait until the workspace finishes loading.")
+            result(UiMessage(Res.string.workspace_loading_wait))
             return
         }
         start(::refresh) {
@@ -101,10 +110,10 @@ internal class GalleryState(
         }
     }
 
-    fun createBoard(name: String, result: (String?) -> Unit) {
+    fun createBoard(name: String, result: (UiMessage?) -> Unit) {
         val activeProject = project
         if (activeProject == null || loading) {
-            result("Wait until the project finishes loading.")
+            result(UiMessage(Res.string.project_loading_wait))
             return
         }
         start(::refresh) {
@@ -114,7 +123,7 @@ internal class GalleryState(
         }
     }
 
-    private suspend fun <T> submitCreation(result: (String?) -> Unit, create: suspend () -> T): T? {
+    private suspend fun <T> submitCreation(result: (UiMessage?) -> Unit, create: suspend () -> T): T? {
         val created = try {
             create()
         } catch (failure: CancellationException) {
@@ -140,24 +149,38 @@ internal class GalleryState(
 
     private suspend fun loadProject(selected: Project) {
         val preferredBoard = selection?.takeIf { it.projectId == selected.id }?.boardId
-        project = selected
-        boards = emptyList()
-        board = null
-        resetImages()
-        saveSelection(selected, preferredBoard)
+        if (project?.id != selected.id) {
+            project = selected
+            boards = emptyList()
+            board = null
+            resetImages()
+            saveSelection(selected, preferredBoard)
+        } else {
+            project = selected
+        }
         val available = api.boards(connection, selected)
         coroutineContext.ensureActive()
         boards = available
         val target = available.firstOrNull { it.id == preferredBoard } ?: available.firstOrNull()
         if (target != null) loadBoard(selected, target)
-        else saveSelection(selected, null)
+        else {
+            board = null
+            resetImages()
+            saveSelection(selected, null)
+        }
     }
 
     private suspend fun loadBoard(project: Project, selected: Board) {
-        board = selected
-        resetImages()
-        saveSelection(project, selected.id)
-        fetchPage(selected)
+        if (board?.id != selected.id) {
+            board = selected
+            resetImages()
+            saveSelection(project, selected.id)
+        }
+        val page = api.images(connection, selected, offset = 0)
+        coroutineContext.ensureActive()
+        images = page.items.distinctBy { it.name }
+        nextOffset = page.items.size
+        hasMore = page.items.isNotEmpty() && nextOffset < page.total
     }
 
     private suspend fun saveSelection(project: Project, boardId: String?) {
@@ -171,7 +194,7 @@ internal class GalleryState(
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: Exception) {
-            selectionWarning = "Could not save the last workspace selection."
+            selectionWarning = UiMessage(Res.string.save_workspace_error)
         }
     }
 
@@ -219,8 +242,8 @@ internal class GalleryState(
         return image
     }
 
-    suspend fun thumbnail(name: String): ImageBitmap {
-        cachedThumbnail(name)?.let { return it }
+    suspend fun thumbnail(name: String): ImageBitmap = thumbnailLoads.withPermit {
+        cachedThumbnail(name)?.let { return@withPermit it }
         val image = decode(api.image(connection, name, thumbnail = true))
         val cost = image.byteSize()
         if (cost <= ThumbnailBudget) {
@@ -232,8 +255,10 @@ internal class GalleryState(
                 thumbnailBytes -= checkNotNull(thumbnails.remove(oldest)).byteSize()
             }
         }
-        return image
+        image
     }
+
+    suspend fun metadata(name: String): GalleryImageMetadata? = api.imageMetadata(connection, name)
 
     suspend fun original(name: String): Pair<ImageFile, ImageBitmap> {
         val file = api.image(connection, name, thumbnail = false)

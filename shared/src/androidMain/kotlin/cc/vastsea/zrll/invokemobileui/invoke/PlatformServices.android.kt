@@ -1,9 +1,11 @@
 package cc.vastsea.zrll.invokemobileui.invoke
 
+import android.app.Activity
 import android.Manifest
 import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -14,13 +16,17 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.core.content.FileProvider
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import androidx.core.view.WindowCompat
+import cc.vastsea.zrll.invokemobileui.i18n.AppLanguage
+import cc.vastsea.zrll.invokemobileui.i18n.resourceEnvironment
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.image
+import invokemobileui.shared.generated.resources.share_image
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID
@@ -28,6 +34,11 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.getSystemResourceEnvironment
 
 @Composable
 internal actual fun rememberPlatformServices(): PlatformServices {
@@ -65,7 +76,31 @@ private class AndroidServices(
     private val context: Context,
     private val requestLocalPermission: suspend () -> Boolean,
 ) : PlatformServices {
+    private val queuePreferences = context.getSharedPreferences("generation_queue", Context.MODE_PRIVATE)
     private val preferences = context.getSharedPreferences("invoke_connection", Context.MODE_PRIVATE)
+
+    @Composable
+    override fun AlbumSystemBars() {
+        val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull() ?: return
+        DisposableEffect(activity) {
+            val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+            val previousStatus = controller.isAppearanceLightStatusBars
+            val previousNavigation = controller.isAppearanceLightNavigationBars
+            controller.isAppearanceLightStatusBars = false
+            controller.isAppearanceLightNavigationBars = false
+            onDispose {
+                controller.isAppearanceLightStatusBars = previousStatus
+                controller.isAppearanceLightNavigationBars = previousNavigation
+            }
+        }
+    }
+
+    override fun readLanguage(): String? = preferences.getString("app_language", null)
+
+    override fun saveLanguage(tag: String) {
+        preferences.edit().putString("app_language", tag).apply()
+    }
 
     override suspend fun allowConnection(address: ServerAddress): Boolean =
         !address.local || requestLocalPermission()
@@ -88,6 +123,14 @@ private class AndroidServices(
 
     override suspend fun clearConnection() = withContext(Dispatchers.IO) {
         check(preferences.edit().remove("encrypted_connection").commit())
+    }
+
+    override suspend fun readGenerationQueue(key: String): String? = withContext(Dispatchers.IO) {
+        queuePreferences.getString(key, null)
+    }
+
+    override suspend fun storeGenerationQueue(key: String, value: String) = withContext(Dispatchers.IO) {
+        check(queuePreferences.edit().putString(key, value).commit())
     }
 
     override suspend fun readWorkspace(address: ServerAddress): WorkspaceSelection? = withContext(Dispatchers.IO) {
@@ -141,12 +184,15 @@ private class AndroidServices(
             val file = File(directory, exportName(name, image.mimeType)).apply { writeBytes(image.bytes) }
             FileProvider.getUriForFile(context, "${context.packageName}.images", file)
         }
+        val language = AppLanguage.fromTag(readLanguage())
+        val environment = if (language == AppLanguage.System) getSystemResourceEnvironment() else language.resourceEnvironment()
+        val imageLabel = getString(environment, Res.string.image)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = image.mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
-            clipData = ClipData.newRawUri("Image", uri)
+            clipData = ClipData.newRawUri(imageLabel, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(send, "Share image"))
+        context.startActivity(Intent.createChooser(send, getString(environment, Res.string.share_image)))
     }
 }

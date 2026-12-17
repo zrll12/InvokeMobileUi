@@ -1,24 +1,58 @@
 package cc.vastsea.zrll.invokemobileui.invoke
 
 import androidx.compose.runtime.Composable
+import cc.vastsea.zrll.invokemobileui.i18n.LocalizedArgumentException
 import com.github.javakeyring.BackendNotSupportedException
 import com.github.javakeyring.Keyring
 import com.github.javakeyring.PasswordAccessException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.credential_store_locked
+import invokemobileui.shared.generated.resources.credential_store_missing
+import invokemobileui.shared.generated.resources.open_image
 import java.awt.Desktop
 import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.prefs.Preferences
 import javax.swing.JFileChooser
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal actual fun rememberPlatformServices(): PlatformServices = DesktopServices
 
 private object DesktopServices : PlatformServices {
-    override val shareLabel = "Open image"
+    override val shareLabel get() = Res.string.open_image
     private val preferences by lazy { Preferences.userRoot().node("cc/vastsea/zrll/invokemobileui") }
     private val connections by lazy { DesktopConnectionStore(preferences, "active-desktop-server") }
+
+    override fun readLanguage(): String? = preferences.get("app_language", null)
+
+    override fun saveLanguage(tag: String) {
+        preferences.put("app_language", tag)
+    }
+
+    override suspend fun readGenerationQueue(key: String): String? = withContext(Dispatchers.IO) {
+        val file = generationQueueFile(key)
+        if (Files.exists(file)) Files.readString(file) else null
+    }
+
+    override suspend fun storeGenerationQueue(key: String, value: String): Unit = withContext(Dispatchers.IO) {
+        val file = generationQueueFile(key)
+        Files.createDirectories(file.parent)
+        val temporary = Files.createTempFile(file.parent, "queue-", ".tmp")
+        try {
+            Files.writeString(temporary, value, java.nio.file.StandardOpenOption.SYNC)
+            Files.move(temporary, file, java.nio.file.StandardCopyOption.ATOMIC_MOVE,
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            Files.deleteIfExists(temporary)
+        }
+    }
+
+    private fun generationQueueFile(key: String): java.nio.file.Path {
+        val hash = MessageDigest.getInstance("SHA-256").digest(key.encodeToByteArray()).toHexString()
+        return java.nio.file.Path.of(System.getProperty("user.home"), ".invokemobileui", "queue", "$hash.json")
+    }
 
     override suspend fun readWorkspace(address: ServerAddress): WorkspaceSelection? = withContext(Dispatchers.IO) {
         preferences.get(workspaceKey(address), null)?.let { invokeJson.decodeFromString<WorkspaceSelection>(it) }
@@ -121,9 +155,9 @@ internal class DesktopConnectionStore(
     private fun <T> withKeyring(action: Keyring.() -> T): T = try {
         Keyring.create().use(action)
     } catch (failure: BackendNotSupportedException) {
-        throw IllegalArgumentException("No system credential store is available. Sign in without keeping the session.", failure)
+        throw LocalizedArgumentException(Res.string.credential_store_missing, cause = failure)
     } catch (failure: PasswordAccessException) {
-        throw IllegalArgumentException("Could not access the system credential store. Check that it is unlocked.", failure)
+        throw LocalizedArgumentException(Res.string.credential_store_locked, cause = failure)
     }
 
     private fun PasswordAccessException.isMissing(): Boolean {

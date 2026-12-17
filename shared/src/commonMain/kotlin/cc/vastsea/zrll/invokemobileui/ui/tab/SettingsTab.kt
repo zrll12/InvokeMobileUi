@@ -8,14 +8,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import cc.vastsea.zrll.invokemobileui.i18n.stringResource
 import cc.vastsea.zrll.invokemobileui.invoke.Board
 import cc.vastsea.zrll.invokemobileui.invoke.Project
 import cc.vastsea.zrll.invokemobileui.ui.component.FormMessage
+import cc.vastsea.zrll.invokemobileui.ui.component.LanguageSelect
 import cc.vastsea.zrll.invokemobileui.ui.component.WorkspaceSelect
 import cc.vastsea.zrll.invokemobileui.ui.component.pageContentPadding
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalConnectionState
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGallery
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalServer
+import invokemobileui.shared.generated.resources.Res
+import invokemobileui.shared.generated.resources.workspace
+import invokemobileui.shared.generated.resources.project
+import invokemobileui.shared.generated.resources.new_project
+import invokemobileui.shared.generated.resources.new_board
+import invokemobileui.shared.generated.resources.board
+import invokemobileui.shared.generated.resources.connection
+import invokemobileui.shared.generated.resources.disconnect
+import invokemobileui.shared.generated.resources.invokeai_version
+import invokemobileui.shared.generated.resources.server_address
+import invokemobileui.shared.generated.resources.settings
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Card
 import io.github.suqi8.coui.kmp.basic.CardListGroup
@@ -23,7 +36,7 @@ import io.github.suqi8.coui.kmp.preference.PreferenceCategory
 import io.github.suqi8.coui.kmp.utils.rememberCOUIFlingBehavior
 
 internal data object SettingsTab : WorkspaceTab {
-    override val title = "Settings"
+    override val title get() = Res.string.settings
 
     @Composable
     override fun Content() {
@@ -36,13 +49,13 @@ internal data object SettingsTab : WorkspaceTab {
             flingBehavior = rememberCOUIFlingBehavior(),
         ) {
             item(key = "workspace") {
-                PreferenceCategory(title = "Workspace")
+                PreferenceCategory(title = stringResource(Res.string.workspace))
                 Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp)) {
                     CardListGroup {
                         item {
                             WorkspaceSelect(
-                                title = "Project",
-                                createTitle = "New project",
+                                title = stringResource(Res.string.project),
+                                createTitle = stringResource(Res.string.new_project),
                                 items = gallery.projects,
                                 current = gallery.project,
                                 nameOf = Project::name,
@@ -53,8 +66,8 @@ internal data object SettingsTab : WorkspaceTab {
                         }
                         item {
                             WorkspaceSelect(
-                                title = "Board",
-                                createTitle = "New board",
+                                title = stringResource(Res.string.board),
+                                createTitle = stringResource(Res.string.new_board),
                                 items = gallery.boards,
                                 current = gallery.board,
                                 nameOf = Board::name,
@@ -67,13 +80,18 @@ internal data object SettingsTab : WorkspaceTab {
                 }
             }
             item(key = "server") {
-                PreferenceCategory(title = "Connection")
+                PreferenceCategory(title = stringResource(Res.string.connection))
                 Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
                     CardListGroup {
-                        item { BasicComponent(title = "Server address", summary = server.address.value) }
-                        item { BasicComponent(title = "InvokeAI version", summary = server.version) }
-                        item { BasicComponent(title = "Disconnect", enabled = !connection.loading, onClick = connection::clear) }
+                        item { BasicComponent(title = stringResource(Res.string.server_address), summary = server.address.value) }
+                        item { BasicComponent(title = stringResource(Res.string.invokeai_version), summary = server.version) }
+                        item { BasicComponent(title = stringResource(Res.string.disconnect), enabled = !connection.loading, onClick = connection::clear) }
                     }
+                }
+            }
+            item(key = "language") {
+                Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 16.dp)) {
+                    LanguageSelect()
                 }
             }
             (connection.error ?: gallery.selectionWarning)?.let { message ->
