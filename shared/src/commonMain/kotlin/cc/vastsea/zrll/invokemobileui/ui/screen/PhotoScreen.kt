@@ -12,6 +12,7 @@ import io.github.suqi8.coui.kmp.theme.ThemeController
 import androidx.compose.ui.unit.dp
 import cc.vastsea.zrll.invokemobileui.invoke.GalleryImage
 import cc.vastsea.zrll.invokemobileui.invoke.GalleryImageMetadata
+import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalWorkspaceTabs
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGallery
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGeneration
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGalleryPlatform
@@ -43,6 +44,7 @@ internal data class PhotoScreen(
         val gallery = LocalGallery.current
         val form = LocalGeneration.current.form
         val navigator = checkNotNull(LocalNavigator.current)
+        val tabs = LocalWorkspaceTabs.current
         val inAlbum = boardId != null && gallery.board?.id == boardId
         val photos = remember(inAlbum, gallery.images) {
             if (inAlbum && gallery.images.any { it.name == name }) gallery.images
@@ -112,7 +114,7 @@ internal data class PhotoScreen(
                                 form.prompt = prompt
                                 showInfo = false
                                 navigator.popAll()
-                                navigator.current = GenerateTab
+                                tabs.select(GenerateTab)
                             }
                         }
                     }

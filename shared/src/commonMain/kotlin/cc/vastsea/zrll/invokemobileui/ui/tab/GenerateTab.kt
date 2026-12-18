@@ -26,6 +26,8 @@ import cc.vastsea.zrll.invokemobileui.ui.component.FormMessage
 import cc.vastsea.zrll.invokemobileui.ui.component.ImageSizeList
 import cc.vastsea.zrll.invokemobileui.ui.component.ModelList
 import cc.vastsea.zrll.invokemobileui.ui.component.pageContentPadding
+import cc.vastsea.zrll.invokemobileui.ui.navigation.WorkspaceHome
+import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalWorkspaceTabs
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGallery
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGeneration
 import cc.vastsea.zrll.invokemobileui.ui.screen.GenerationAdvancedScreen
@@ -53,6 +55,7 @@ internal data object GenerateTab : WorkspaceTab {
         val board = gallery.board
         val models = catalog.models
         val navigator = checkNotNull(LocalNavigator.current)
+        val tabs = LocalWorkspaceTabs.current
         val scope = rememberCoroutineScope()
         val focus = LocalFocusManager.current
         val keyboard = LocalSoftwareKeyboardController.current
@@ -146,7 +149,7 @@ internal data object GenerateTab : WorkspaceTab {
                     if (!queue.loaded) queue.syncError?.let { FormMessage(it, error = true) }
                     if (queue.pending != null && !queue.busy) {
                         FormMessage(UiMessage(Res.string.queue_waiting_receipt), error = false)
-                        Button(onClick = { navigator.current = QueueTab }) { Text(stringResource(Res.string.queue_tab)) }
+                        Button(onClick = { tabs.select(QueueTab) }) { Text(stringResource(Res.string.queue_tab)) }
                     }
                     Button(
                         onClick = {
@@ -156,8 +159,8 @@ internal data object GenerateTab : WorkspaceTab {
                             focus.clearFocus()
                             keyboard?.hide()
                             queue.submit(target, parameters, models) {
-                                if (gallery.project?.id == project.id && navigator.current == GenerateTab) {
-                                    navigator.current = QueueTab
+                                if (gallery.project?.id == project.id && navigator.current == WorkspaceHome && tabs.selected == GenerateTab) {
+                                    tabs.select(QueueTab)
                                 }
                             }
                         },

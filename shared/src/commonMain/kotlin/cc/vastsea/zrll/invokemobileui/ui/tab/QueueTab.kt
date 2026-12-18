@@ -24,6 +24,7 @@ import cc.vastsea.zrll.invokemobileui.ui.component.FormMessage
 import cc.vastsea.zrll.invokemobileui.ui.component.GalleryNotice
 import cc.vastsea.zrll.invokemobileui.ui.component.QueueProgressPreview
 import cc.vastsea.zrll.invokemobileui.ui.component.pageContentPadding
+import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalWorkspaceTabs
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGallery
 import cc.vastsea.zrll.invokemobileui.ui.navigation.LocalGeneration
 import cc.vastsea.zrll.invokemobileui.ui.screen.PhotoScreen
@@ -43,6 +44,7 @@ internal data object QueueTab : WorkspaceTab {
         val (_, form, queue) = LocalGeneration.current
         val gallery = LocalGallery.current
         val navigator = checkNotNull(LocalNavigator.current)
+        val tabs = LocalWorkspaceTabs.current
         val scope = rememberCoroutineScope()
 
         LazyColumn(
@@ -72,7 +74,7 @@ internal data object QueueTab : WorkspaceTab {
                     onFill = {
                         form.fill(task.parameters)
                         gallery.boards.firstOrNull { it.id == task.boardId }?.let(gallery::selectBoard)
-                        navigator.current = GenerateTab
+                        tabs.select(GenerateTab)
                     },
                     retry = if (task.id == null && queue.canRetrySubmission && !queue.busy) {
                         { queue.retrySubmission() }

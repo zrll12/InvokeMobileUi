@@ -1,6 +1,11 @@
 package cc.vastsea.zrll.invokemobileui.ui.navigation
 
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -9,11 +14,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import cc.vastsea.zrll.invokemobileui.i18n.stringResource
 import cc.vastsea.zrll.invokemobileui.invoke.ConnectionState
 import cc.vastsea.zrll.invokemobileui.invoke.GalleryState
@@ -27,21 +34,19 @@ import cc.vastsea.zrll.invokemobileui.ui.component.AppScaffold
 import cc.vastsea.zrll.invokemobileui.ui.screen.PhotoScreen
 import cc.vastsea.zrll.invokemobileui.ui.screen.ProjectSetupScreen
 import cc.vastsea.zrll.invokemobileui.ui.tab.GalleryTab
-import cc.vastsea.zrll.invokemobileui.ui.tab.GenerateTab
-import cc.vastsea.zrll.invokemobileui.ui.tab.WorkspaceTab
 import cc.vastsea.zrll.invokemobileui.ui.tab.WorkspaceTabBar
 import invokemobileui.shared.generated.resources.Res
 import invokemobileui.shared.generated.resources.back
-import invokemobileui.shared.generated.resources.refresh_gallery
 import io.github.hristogochev.vortex.navigator.Navigator
 import io.github.hristogochev.vortex.screen.CurrentScreen
-import io.github.suqi8.coui.kmp.basic.FloatingActionButton
 import io.github.suqi8.coui.kmp.basic.Icon
 import io.github.suqi8.coui.kmp.basic.IconButton
-import io.github.suqi8.coui.kmp.basic.rememberTopAppBarState
+import io.github.suqi8.coui.kmp.blur.layerBackdrop
+import io.github.suqi8.coui.kmp.blur.rememberLayerBackdrop
 import io.github.suqi8.coui.kmp.icon.COUIIcons
 import io.github.suqi8.coui.kmp.icon.extended.Back
-import io.github.suqi8.coui.kmp.icon.extended.Refresh
+import io.github.suqi8.coui.kmp.shader.isRuntimeShaderSupported
+import io.github.suqi8.coui.kmp.theme.COUITheme
 
 @Composable
 internal fun Workspace(
@@ -85,55 +90,62 @@ internal fun Workspace(
             LaunchedEffect(queue, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { queue.poll() }
             }
-            val (galleryGrid, galleryBar) = key(project.id, gallery.board?.id) {
-                rememberLazyGridState() to rememberTopAppBarState()
-            }
+            val galleryGrid = key(project.id, gallery.board?.id) { rememberLazyGridState() }
+            val tabIndex = rememberSaveable { mutableIntStateOf(0) }
+            val tabs = remember(tabIndex) { WorkspaceTabSelection(tabIndex) }
             CompositionLocalProvider(
                 LocalGeneration provides GenerationWorkspace(project, form, queue, catalog),
                 LocalGalleryGrid provides galleryGrid,
+                LocalWorkspaceTabs provides tabs,
             ) {
-                Navigator(screen = GenerateTab) { navigator ->
-                    CurrentScreen(
-                        navigator = navigator,
-                        modifier = Modifier.fillMaxSize().background(Color.Black),
-                    ) { displayedScreen ->
-                        val screen = displayedScreen as WorkspaceScreen
-                        if (screen is PhotoScreen) {
-                            key(project.id) { screen.Content() }
-                        } else {
-                            AppScaffold(
-                                title = stringResource(screen.title),
-                                pageKey = screen.key,
-                                blurTopBar = screen == GalleryTab,
-                                topBarState = galleryBar.takeIf { screen == GalleryTab },
-                                navigationIcon = {
-                                    if (navigator.canPop) {
-                                        IconButton(onClick = { navigator.pop() }) {
-                                            Icon(COUIIcons.Back, contentDescription = stringResource(Res.string.back))
-                                        }
-                                    }
-                                },
-                                floatingActionButton = {
-                                    if (screen == GalleryTab) {
-                                        FloatingActionButton(onClick = gallery::refresh, enabled = !gallery.loading) {
-                                            Icon(COUIIcons.Refresh, contentDescription = stringResource(Res.string.refresh_gallery))
-                                        }
-                                    }
-                                },
-                                bottomBar = {
-                                    if (screen is WorkspaceTab) {
-                                        WorkspaceTabBar(selectedTab = screen, onSelect = {
-                                            if (screen != it) {
-                                                navigator.current = it
-                                                if (it == GalleryTab && !gallery.loading) gallery.refresh()
+                Navigator(screen = WorkspaceHome) { navigator ->
+                    val atHome = navigator.current == WorkspaceHome
+                    val backdropColor = COUITheme.colorScheme.backgroundWithCard
+                    val backdrop = if (isRuntimeShaderSupported()) {
+                        rememberLayerBackdrop {
+                            drawRect(backdropColor)
+                            drawContent()
+                        }
+                    } else null
+                    val keyboardVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                    Box(Modifier.fillMaxSize()) {
+                        CurrentScreen(
+                            navigator = navigator,
+                            modifier = Modifier.fillMaxSize()
+                                .background(Color.Black)
+                                .then(if (backdrop != null) Modifier.layerBackdrop(backdrop) else Modifier),
+                        ) { displayedScreen ->
+                            if (displayedScreen is PhotoScreen || displayedScreen == WorkspaceHome) {
+                                key(project.id) { displayedScreen.Content() }
+                            } else {
+                                val screen = displayedScreen as WorkspaceScreen
+                                AppScaffold(
+                                    title = stringResource(screen.title),
+                                    pageKey = screen.key,
+                                    navigationIcon = {
+                                        if (navigator.canPop) {
+                                            IconButton(onClick = { navigator.pop() }) {
+                                                Icon(COUIIcons.Back, contentDescription = stringResource(Res.string.back))
                                             }
-                                        })
-                                    }
-                                },
-                            ) {
-                                key(project.id) { screen.Content() }
+                                        }
+                                    },
+                                ) {
+                                    key(project.id) { screen.Content() }
+                                }
                             }
                         }
+                        WorkspaceTabBar(
+                            selectedTab = tabs.selected,
+                            visible = atHome && !keyboardVisible,
+                            backdrop = backdrop,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            onSelect = { tab ->
+                                if (navigator.current == WorkspaceHome && tabs.selected != tab) {
+                                    tabs.select(tab)
+                                    if (tab == GalleryTab && !gallery.loading) gallery.refresh()
+                                }
+                            },
+                        )
                     }
                 }
             }
