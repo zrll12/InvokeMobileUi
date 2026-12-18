@@ -8,9 +8,12 @@
     <string name="generation_choose_model">选择模型</string>
     <string name="generation_ratio">比例</string>
     <string name="generation_advanced">高级设置</string>
+    <string name="generation_advanced_summary">步数 %1$s · 种子 %2$s</string>
+    <string name="generation_seed_random">随机</string>
     <string name="generation_hide_advanced">收起高级设置</string>
     <string name="generation_steps">步数（默认 %1$d）</string>
     <string name="generation_seed">种子（留空随机）</string>
+    <string name="generation_seed_input">可留空以随机生成</string>
     <string name="generation_steps_range">请输入 1 至 200 的步数。</string>
     <string name="generation_seed_range">请输入 0 至 4294967295 的种子。</string>
     <string name="generation_destination">保存到 %1$s</string>

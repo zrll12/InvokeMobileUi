@@ -36,6 +36,8 @@ import io.github.hristogochev.vortex.navigator.LocalNavigator
 import io.github.suqi8.coui.kmp.basic.BasicComponent
 import io.github.suqi8.coui.kmp.basic.Button
 import io.github.suqi8.coui.kmp.basic.ButtonDefaults
+import io.github.suqi8.coui.kmp.basic.Card
+import io.github.suqi8.coui.kmp.basic.CardListGroup
 import io.github.suqi8.coui.kmp.basic.InputView
 import io.github.suqi8.coui.kmp.basic.Text
 import io.github.suqi8.coui.kmp.basic.Icon
@@ -117,18 +119,29 @@ internal data object GenerateTab : WorkspaceTab {
                 ImageSizeList(form, policy)
             }
             item {
-                BasicComponent(
-                    title = stringResource(Res.string.generation_advanced),
-                    onClick = { navigator.push(GenerationAdvancedScreen(form, policy?.defaultSteps ?: 8)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    endActions = {
-                        Icon(
-                            COUIIcons.ChevronForward,
-                            contentDescription = null,
-                            tint = COUITheme.colorScheme.labelSecondary,
-                        )
-                    },
-                )
+                val defaultSteps = policy?.defaultSteps ?: 8
+                Card(Modifier.fillMaxWidth()) {
+                    CardListGroup {
+                        item {
+                            BasicComponent(
+                                title = stringResource(Res.string.generation_advanced),
+                                summary = stringResource(
+                                    Res.string.generation_advanced_summary,
+                                    form.steps.text.ifBlank { defaultSteps.toString() },
+                                    form.seed.text.ifBlank { stringResource(Res.string.generation_seed_random) },
+                                ),
+                                onClick = { navigator.push(GenerationAdvancedScreen(form, defaultSteps)) },
+                                endActions = {
+                                    Icon(
+                                        COUIIcons.ChevronForward,
+                                        contentDescription = null,
+                                        tint = COUITheme.colorScheme.labelSecondary,
+                                    )
+                                },
+                            )
+                        }
+                    }
+                }
             }
 
             item {

@@ -10,6 +10,7 @@ import cc.vastsea.zrll.invokemobileui.invoke.InvokeApi
 import cc.vastsea.zrll.invokemobileui.invoke.ServerConnection
 import cc.vastsea.zrll.invokemobileui.invoke.ServerFailure
 import cc.vastsea.zrll.invokemobileui.invoke.connectionError
+import kotlin.math.abs
 import invokemobileui.shared.generated.resources.Res
 import invokemobileui.shared.generated.resources.generation_missing_model
 import invokemobileui.shared.generated.resources.generation_model_unavailable
@@ -93,6 +94,31 @@ internal class GenerationForm {
         selections = parameters.savedComponents()
         useComponentDefaults = parameters.components == null && selections.isEmpty()
         advanced = true
+    }
+
+    fun importPrompt(
+        prompt: String,
+        width: Int,
+        height: Int,
+        importedSteps: String?,
+        importedSeed: String?,
+    ) {
+        this.prompt = prompt
+        if (width > 0 && height > 0) {
+            ratio = ImageRatio.entries.minBy { candidate ->
+                abs(width.toDouble() / height - candidate.horizontal.toDouble() / candidate.vertical)
+            }
+            resolution = ImageResolution.entries.minBy { candidate ->
+                val dimensions = candidate.dimensions(ratio)
+                abs(maxOf(dimensions.width, dimensions.height) - maxOf(width, height))
+            }
+        }
+        steps.setTextAndPlaceCursorAtEnd(
+            importedSteps?.toIntOrNull()?.takeIf { it in GenerationSteps }?.toString().orEmpty(),
+        )
+        seed.setTextAndPlaceCursorAtEnd(
+            importedSeed?.toLongOrNull()?.takeIf { it in 0L..MaxSeed }?.toString().orEmpty(),
+        )
     }
 }
 

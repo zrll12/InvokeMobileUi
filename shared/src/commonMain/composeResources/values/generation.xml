@@ -8,9 +8,12 @@
     <string name="generation_choose_model">Choose a model</string>
     <string name="generation_ratio">Aspect ratio</string>
     <string name="generation_advanced">Advanced settings</string>
+    <string name="generation_advanced_summary">Steps %1$s · Seed %2$s</string>
+    <string name="generation_seed_random">Random</string>
     <string name="generation_hide_advanced">Hide advanced settings</string>
     <string name="generation_steps">Steps (default %1$d)</string>
     <string name="generation_seed">Seed (blank for random)</string>
+    <string name="generation_seed_input">Leave blank for a random seed</string>
     <string name="generation_steps_range">Enter between 1 and 200 steps.</string>
     <string name="generation_seed_range">Enter a seed from 0 to 4294967295.</string>
     <string name="generation_destination">Save to %1$s</string>
