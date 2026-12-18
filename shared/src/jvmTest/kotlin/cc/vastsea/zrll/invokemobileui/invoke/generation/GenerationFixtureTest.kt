@@ -35,6 +35,29 @@ import kotlinx.serialization.json.put
 
 class GenerationFixtureTest {
     @Test
+    fun importingPromptAlsoRestoresImageSettingsAndClearsMissingValues() {
+        val form = GenerationForm().apply {
+            steps.setTextForFixture("12")
+            seed.setTextForFixture("34")
+        }
+
+        form.importPrompt("A landscape image", 1024, 768, "24", "4294967295")
+
+        assertEquals("A landscape image", form.prompt)
+        assertEquals(ImageRatio.Landscape, form.ratio)
+        assertEquals(ImageResolution.Pixels1024, form.resolution)
+        assertEquals("24", form.steps.text.toString())
+        assertEquals("4294967295", form.seed.text.toString())
+
+        form.importPrompt("A portrait image", 768, 1024, null, "4294967296")
+
+        assertEquals(ImageRatio.Portrait, form.ratio)
+        assertEquals(ImageResolution.Pixels1024, form.resolution)
+        assertEquals("", form.steps.text.toString())
+        assertEquals("", form.seed.text.toString())
+    }
+
+    @Test
     fun officialCompilerMapsEachInstalledFamilyAndTheQueueBatch() = runBlocking {
         val models = catalog()
         val expected = mapOf(

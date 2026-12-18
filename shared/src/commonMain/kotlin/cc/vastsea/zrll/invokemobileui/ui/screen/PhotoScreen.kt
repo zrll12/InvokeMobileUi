@@ -111,7 +111,13 @@ internal data class PhotoScreen(
                         )
                         if (metadata != null) {
                             AlbumInfoOverlay(photo, metadata, showInfo, onDismiss = { showInfo = false }) { prompt ->
-                                form.prompt = prompt
+                                form.importPrompt(
+                                    prompt,
+                                    photo.width,
+                                    photo.height,
+                                    metadata.steps,
+                                    metadata.seed,
+                                )
                                 showInfo = false
                                 navigator.popAll()
                                 tabs.select(GenerateTab)
